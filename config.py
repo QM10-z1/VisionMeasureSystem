@@ -1,9 +1,15 @@
 # config.py
 
 # ================= 硬件与通信配置 =================
-# 按照你的截图，template.jpg 是红底实物图，frame_01.jpg 是黑白图
-CAMERA_INDEX = "assets/template.jpg"  # 读取彩色实物图（旋转它）
-TEMPLATE_PATH = "assets/frame_01.jpg" # 读取黑白图作为模版（匹配它）
+# 待检测图像（虚拟相机会读取这张图并旋转）
+TEST_IMAGE_PATH = "assets/template.jpg" 
+
+# 你的三个模版文件
+TEMPLATE_PATHS = [
+    "assets/frame_01.jpg",
+    "assets/frame_02.jpg",
+    "assets/frame_03.jpg"
+]
 
 SERIAL_PORT = "COM3"
 BAUD_RATE = 115200

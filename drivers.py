@@ -12,7 +12,7 @@ class ThreadedCamera:
         self.stop_event = threading.Event()
         
         # 读取彩色实物图
-        self.mock_base_frame = cv2.imread(config.CAMERA_INDEX)
+        self.mock_base_frame = cv2.imread(config.TEST_IMAGE_PATH)
         if self.mock_base_frame is None:
             raise FileNotFoundError(f"❌ 找不到图片 {config.CAMERA_INDEX}")
         
