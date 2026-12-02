@@ -68,31 +68,50 @@ def alpha_rect(canvas, rect, color, a=0.6):
     if roi.size:
         cv2.addWeighted(np.full_like(roi, color), a, roi, 1 - a, 0, roi)
 
-# ================= 图标资源(base64) =================
+# ================= 图标资源(本地图片文件) =================
 ICON_LIST = []
 ICON_SIZE = (60, 60)
-# 👉 把原来的三段 base64 依次填回;留空自动降级为圆圈占位
-b64_strs = ["", "", ""]
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# 👉 你的3个图标文件名,顺序对应订单从左到右
+ICON_FILES = ["icon0.png", "icon1.png", "icon2.png"]
 
-for i, b64 in enumerate(b64_strs):
+def _load_icon(path):
+    if not os.path.exists(path):
+        print(f"[WARN] 文件不存在: {path}")
+        return None
     try:
-        if not b64 or not isinstance(b64, str):
-            ICON_LIST.append(None); continue
-        data = base64.b64decode(b64)
-        arr = np.frombuffer(data, np.uint8)
-        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-        if img is None:
-            ICON_LIST.append(None); continue
-        ICON_LIST.append(cv2.resize(img, ICON_SIZE))
+        # 用 fromfile + imdecode 代替 cv2.imread,兼容中文路径
+        data = np.fromfile(path, dtype=np.uint8)
+        if data.size == 0:
+            print(f"[WARN] 文件为空: {path}")
+            return None
+        img = cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
     except Exception as e:
-        ICON_LIST.append(None)
-        print(f"[WARN] 图标{i}加载失败: {e}")
+        print(f"[WARN] 读取异常 {path}: {e}")
+        return None
+    if img is None:
+        print(f"[WARN] 解码失败(图片可能损坏/后缀不符): {path}")
+        return None
+    # 透明 PNG:把透明区域合成到深色底,避免黑块
+    if img.ndim == 3 and img.shape[2] == 4:
+        b, g, r, a = cv2.split(img)
+        base = np.full((img.shape[0], img.shape[1], 3), (30, 42, 62), dtype=np.uint8)
+        a3 = cv2.merge([a, a, a])
+        img = np.where(a3 > 0, cv2.merge([b, g, r]), base)
+    return cv2.resize(img, ICON_SIZE)
+
+for fname in ICON_FILES:
+    p1 = os.path.join(BASE_DIR, fname)                 # 同目录
+    p2 = os.path.join(BASE_DIR, "icons", fname)       # icons 子目录
+    path = p1 if os.path.exists(p1) else (p2 if os.path.exists(p2) else p1)
+    ICON_LIST.append(_load_icon(path))
+    if ICON_LIST[-1] is None:
+        print(f"[WARN] 图标 {fname} 未找到或读取失败,已降级为圆圈占位")
 
 def get_icon(idx):
     if 0 <= idx < len(ICON_LIST) and ICON_LIST[idx] is not None:
         return ICON_LIST[idx]
     return None
-
 # ================= 状态 + 数字孪生仿真 =================
 def default_state():
     return {
